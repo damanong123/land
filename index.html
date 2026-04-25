@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2D物流仓库系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .main-content {
+            display: flex;
+            gap: 20px;
+        }
+
+        .control-panel {
+            flex: 1;
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .warehouse-container {
+            flex: 2;
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .warehouse {
+            width: 100%;
+            height: 600px;
+            position: relative;
+            background: #f5f5f5;
+            border: 3px solid #333;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .road {
+            position: absolute;
+            background: #555;
+            border: 2px solid #333;
+        }
+
+        .road-label {
+            position: absolute;
+            background: #ff6b6b;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 12px;
+            z-index: 10;
+        }
+
+        .intersection {
+            position: absolute;
+            background: #ffd93d;
+            border: 2px solid #ff9500;
+            border-radius: 50%;
+            z-index: 5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .start-point {
+            position: absolute;
+            background: #6bcb77;
+            border: 3px solid #4caf50;
+            border-radius: 10px;
+            z-index: 5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+        }
+
+        .end-point {
+            position: absolute;
+            background: #4d96ff;
+            border: 3px solid #2196f3;
+            border-radius: 10px;
+            z-index: 5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+        }
+
+        .vehicle {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+            z-index: 20;
+            transition: left 0.5s ease, top 0.5s ease;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+        }
+
+        .vehicle-1 {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a52);
+        }
+
+        .vehicle-2 {
+            background: linear-gradient(135deg, #4ecdc4, #44a08d);
+        }
+
+        .vehicle-3 {
+            background: linear-gradient(135deg, #a55eea, #8854d0);
+        }
+
+        .control-section {
+            margin-bottom: 20px;
+        }
+
+        .control-section h3 {
+            color: #333;
+            margin-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 5px;
+        }
+
+        .vehicle-selector {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .vehicle-selector label {
+            font-weight: bold;
+            margin-right: 10px;
+            min-width: 80px;
+        }
+
+        .vehicle-selector select {
+            flex: 1;
+            padding: 8px 12px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .vehicle-selector select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .vehicle-status {
+            margin-left: 10px;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .status-pending {
+            background: #ffeaa7;
+            color: #e17055;
+        }
+
+        .status-ready {
+            background: #81ecec;
+            color: #00b894;
+        }
+
+        .status-running {
+            background: #a29bfe;
+            color: #6c5ce7;
+        }
+
+        .status-finished {
+            background: #55efc4;
+            color: #00b894;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-start {
+            background: linear-gradient(135deg, #6bcb77, #4caf50);
+            color: white;
+        }
+
+        .btn-start:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(76, 175, 80, 0.4);
+        }
+
+        .btn-start:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn-reset {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a52);
+            color: white;
+        }
+
+        .btn-reset:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(238, 90, 82, 0.4);
+        }
+
+        .log-section {
+            margin-top: 20px;
+        }
+
+        .log-section h3 {
+            color: #333;
+            margin-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 5px;
+        }
+
+        .log-container {
+            max-height: 200px;
+            overflow-y: auto;
+            background: #1e1e1e;
+            border-radius: 8px;
+            padding: 10px;
+            font-family: 'Consolas', monospace;
+            font-size: 12px;
+            color: #d4d4d4;
+        }
+
+        .log-entry {
+            margin-bottom: 5px;
+            padding-left: 10px;
+            border-left: 3px solid #667eea;
+        }
+
+        .log-info {
+            border-left-color: #4ecdc4;
+        }
+
+        .log-warning {
+            border-left-color: #ffd93d;
+            color: #ffd93d;
+        }
+
+        .log-success {
+            border-left-color: #6bcb77;
+            color: #6bcb77;
+        }
+
+        .legend {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .legend h4 {
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 5px;
+            font-size: 12px;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            margin-right: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚚 2D物流仓库管理系统</h1>
+        
+        <div class="main-content">
+            <div class="control-panel">
+                <div class="control-section">
+                    <h3>车辆调度</h3>
+                    
+                    <div class="vehicle-selector">
+                        <label>车辆 1:</label>
+                        <select id="vehicle1-dest">
+                            <option value="">选择目的地</option>
+                            <option value="C">目的地 C</option>
+                            <option value="F">目的地 F</option>
+                            <option value="I">目的地 I</option>
+                            <option value="L">目的地 L</option>
+                            <option value="O">目的地 O</option>
+                        </select>
+                        <span class="vehicle-status status-pending" id="status1">待选择</span>
+                    </div>
+
+                    <div class="vehicle-selector">
+                        <label>车辆 2:</label>
+                        <select id="vehicle2-dest">
+                            <option value="">选择目的地</option>
+                            <option value="C">目的地 C</option>
+                            <option value="F">目的地 F</option>
+                            <option value="I">目的地 I</option>
+                            <option value="L">目的地 L</option>
+                            <option value="O">目的地 O</option>
+                        </select>
+                        <span class="vehicle-status status-pending" id="status2">待选择</span>
+                    </div>
+
+                    <div class="vehicle-selector">
+                        <label>车辆 3:</label>
+                        <select id="vehicle3-dest">
+                            <option value="">选择目的地</option>
+                            <option value="C">目的地 C</option>
+                            <option value="F">目的地 F</option>
+                            <option value="I">目的地 I</option>
+                            <option value="L">目的地 L</option>
+                            <option value="O">目的地 O</option>
+                        </select>
+                        <span class="vehicle-status status-pending" id="status3">待选择</span>
+                    </div>
+
+                    <div class="button-group">
+                        <button class="btn-start" id="start-btn" disabled>开始行驶</button>
+                        <button class="btn-reset" id="reset-btn">重置</button>
+                    </div>
+                </div>
+
+                <div class="log-section">
+                    <h3>系统日志</h3>
+                    <div class="log-container" id="log-container">
+                    </div>
+                </div>
+
+                <div class="legend">
+                    <h4>图例说明</h4>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #6bcb77;"></div>
+                        <span>发车点 (起点)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #4d96ff;"></div>
+                        <span>目的地 (终点)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #ffd93d;"></div>
+                        <span>十字路口</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: linear-gradient(135deg, #ff6b6b, #ee5a52);"></div>
+                        <span>车辆 1</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: linear-gradient(135deg, #4ecdc4, #44a08d);"></div>
+                        <span>车辆 2</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: linear-gradient(135deg, #a55eea, #8854d0);"></div>
+                        <span>车辆 3</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="warehouse-container">
+                <div class="warehouse" id="warehouse">
+                    <!-- 道路系统 -->
+                    <!-- 道路1: 横向主路 A-B-C -->
+                    <div class="road" style="left: 100px; top: 100px; width: 600px; height: 40px;"></div>
+                    <div class="road-label" style="left: 380px; top: 110px;">道路1 (A→B→C)</div>
+
+                    <!-- 道路2: 纵向主路 D-E-F -->
+                    <div class="road" style="left: 100px; top: 100px; width: 40px; height: 400px;"></div>
+                    <div class="road-label" style="left: 110px; top: 280px; transform: rotate(-90deg);">道路2 (D→E→F)</div>
+
+                    <!-- 道路3: 另一条横向路 G-H-I -->
+                    <div class="road" style="left: 100px; top: 460px; width: 600px; height: 40px;"></div>
+                    <div class="road-label" style="left: 380px; top: 470px;">道路3 (G→H→I)</div>
+
+                    <!-- 道路4: 另一条纵向路 J-K-L -->
+                    <div class="road" style="left: 660px; top: 100px; width: 40px; height: 400px;"></div>
+                    <div class="road-label" style="left: 670px; top: 280px; transform: rotate(-90deg);">道路4 (J→K→L)</div>
+
+                    <!-- 道路5: 对角线道路 M-N-O -->
+                    <div class="road" style="left: 100px; top: 280px; width: 600px; height: 40px;"></div>
+                    <div class="road-label" style="left: 380px; top: 290px;">道路5 (M→N→O)</div>
+
+                    <!-- 连接道路 -->
+                    <div class="road" style="left: 380px; top: 100px; width: 40px; height: 220px;"></div>
+                    <div class="road" style="left: 380px; top: 320px; width: 40px; height: 180px;"></div>
+
+                    <!-- 十字路口 -->
+                    <div class="intersection" style="left: 90px; top: 90px; width: 60px; height: 60px;">A</div>
+                    <div class="intersection" style="left: 370px; top: 90px; width: 60px; height: 60px;">B</div>
+                    <div class="intersection" style="left: 650px; top: 90px; width: 60px; height: 60px;">J</div>
+                    <div class="intersection" style="left: 90px; top: 270px; width: 60px; height: 60px;">M</div>
+                    <div class="intersection" style="left: 370px; top: 270px; width: 60px; height: 60px;">N</div>
+                    <div class="intersection" style="left: 650px; top: 270px; width: 60px; height: 60px;">O</div>
+                    <div class="intersection" style="left: 90px; top: 450px; width: 60px; height: 60px;">G</div>
+                    <div class="intersection" style="left: 370px; top: 450px; width: 60px; height: 60px;">H</div>
+                    <div class="intersection" style="left: 650px; top: 450px; width: 60px; height: 60px;">L</div>
+
+                    <!-- 起点: 发车点 -->
+                    <div class="start-point" style="left: 20px; top: 260px; width: 80px; height: 60px;">发车点</div>
+
+                    <!-- 目的地 -->
+                    <div class="end-point" style="left: 720px; top: 90px; width: 60px; height: 60px;">C</div>
+                    <div class="end-point" style="left: 20px; top: 450px; width: 60px; height: 60px;">F</div>
+                    <div class="end-point" style="left: 720px; top: 450px; width: 60px; height: 60px;">I</div>
+                    <div class="end-point" style="left: 720px; top: 270px; width: 60px; height: 60px;">L</div>
+                    <div class="end-point" style="left: 20px; top: 90px; width: 60px; height: 60px;">O</div>
+
+                    <!-- 车辆 -->
+                    <div class="vehicle vehicle-1" id="vehicle1" style="left: 40px; top: 260px;">1</div>
+                    <div class="vehicle vehicle-2" id="vehicle2" style="left: 40px; top: 260px;">2</div>
+                    <div class="vehicle vehicle-3" id="vehicle3" style="left: 40px; top: 260px;">3</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局状态管理
+        const state = {
+            vehicles: {
+                1: { destination: null, status: 'pending', element: null },
+                2: { destination: null, status: 'pending', element: null },
+                3: { destination: null, status: 'pending', element: null }
+            },
+            isRunning: false,
+            intersectionQueues: {}
+        };
+
+        // 道路网络定义 - 所有路口和连接
+        const roadNetwork = {
+            // 发车点连接
+            'start': { x: 40, y: 260, connections: ['A'] },
+            
+            // 十字路口和节点
+            'A': { x: 110, y: 110, connections: ['B', 'M', 'O'] },
+            'B': { x: 390, y: 110, connections: ['A', 'N', 'C'] },
+            'J': { x: 670, y: 110, connections: ['C', 'O', 'L'] },
+            'M': { x: 110, y: 290, connections: ['A', 'N', 'G'] },
+            'N': { x: 390, y: 290, connections: ['M', 'B', 'H', 'O'] },
+            'O': { x: 670, y: 290, connections: ['N', 'J', 'L', 'C'] },
+            'G': { x: 110, y: 470, connections: ['M', 'H', 'F'] },
+            'H': { x: 390, y: 470, connections: ['G', 'N', 'I'] },
+            'L': { x: 670, y: 470, connections: ['H', 'O', 'I'] },
+            
+            // 目的地
+            'C': { x: 740, y: 110, connections: ['B', 'J'] },
+            'F': { x: 40, y: 470, connections: ['G'] },
+            'I': { x: 740, y: 470, connections: ['H', 'L'] }
+        };
+
+        // 初始化函数
+        function init() {
+            log('系统初始化完成', 'info');
+            
+            // 初始化车辆元素
+            state.vehicles[1].element = document.getElementById('vehicle1');
+            state.vehicles[2].element = document.getElementById('vehicle2');
+            state.vehicles[3].element = document.getElementById('vehicle3');
+            
+            // 绑定事件
+            bindEvents();
+            
+            // 初始化十字路口队列
+            initIntersectionQueues();
+        }
+
+        // 初始化十字路口队列
+        function initIntersectionQueues() {
+            const intersections = ['A', 'B', 'J', 'M', 'N', 'O', 'G', 'H', 'L'];
+            intersections.forEach(intersection => {
+                state.intersectionQueues[intersection] = [];
+            });
+        }
+
+        // 绑定事件
+        function bindEvents() {
+            // 车辆目的地选择事件
+            for (let i = 1; i <= 3; i++) {
+                const select = document.getElementById(`vehicle${i}-dest`);
+                select.addEventListener('change', (e) => {
+                    handleVehicleSelection(i, e.target.value);
+                });
+            }
+            
+            // 开始按钮
+            document.getElementById('start-btn').addEventListener('click', startSimulation);
+            
+            // 重置按钮
+            document.getElementById('reset-btn').addEventListener('click', resetSimulation);
+        }
+
+        // 处理车辆选择
+        function handleVehicleSelection(vehicleId, destination) {
+            state.vehicles[vehicleId].destination = destination || null;
+            
+            if (destination) {
+                state.vehicles[vehicleId].status = 'ready';
+                updateVehicleStatus(vehicleId, 'ready');
+                log(`车辆 ${vehicleId} 已选择目的地: ${destination}`, 'info');
+            } else {
+                state.vehicles[vehicleId].status = 'pending';
+                updateVehicleStatus(vehicleId, 'pending');
+            }
+            
+            checkAllVehiclesReady();
+        }
+
+        // 更新车辆状态显示
+        function updateVehicleStatus(vehicleId, status) {
+            const statusElement = document.getElementById(`status${vehicleId}`);
+            statusElement.className = 'vehicle-status';
+            
+            switch (status) {
+                case 'pending':
+                    statusElement.classList.add('status-pending');
+                    statusElement.textContent = '待选择';
+                    break;
+                case 'ready':
+                    statusElement.classList.add('status-ready');
+                    statusElement.textContent = '已就绪';
+                    break;
+                case 'running':
+                    statusElement.classList.add('status-running');
+                    statusElement.textContent = '行驶中';
+                    break;
+                case 'finished':
+                    statusElement.classList.add('status-finished');
+                    statusElement.textContent = '已到达';
+                    break;
+            }
+        }
+
+        // 检查所有车辆是否就绪
+        function checkAllVehiclesReady() {
+            const allReady = Object.values(state.vehicles).every(v => v.status === 'ready');
+            const startBtn = document.getElementById('start-btn');
+            startBtn.disabled = !allReady || state.isRunning;
+        }
+
+        // 开始模拟
+        async function startSimulation() {
+            if (state.isRunning) return;
+            
+            state.isRunning = true;
+            document.getElementById('start-btn').disabled = true;
+            
+            log('开始执行车辆调度...', 'info');
+            
+            // 按编号优先级排序（编号大的先处理）
+            const vehicleOrder = [3, 2, 1]; // 优先级: 3 > 2 > 1
+            
+            // 为每辆车规划路径
+            const paths = {};
+            vehicleOrder.forEach(vehicleId => {
+                const destination = state.vehicles[vehicleId].destination;
+                paths[vehicleId] = findPath('start', destination);
+                log(`车辆 ${vehicleId} 路径规划: ${paths[vehicleId].join(' → ')}`, 'info');
+            });
+            
+            // 开始执行路径
+            const promises = vehicleOrder.map(vehicleId => 
+                executeVehiclePath(vehicleId, paths[vehicleId])
+            );
+            
+            await Promise.all(promises);
+            
+            log('所有车辆已到达目的地！', 'success');
+            state.isRunning = false;
+        }
+
+        // 查找路径（简化版BFS）
+        function findPath(start, end) {
+            const queue = [[start]];
+            const visited = new Set([start]);
+            
+            while (queue.length > 0) {
+                const path = queue.shift();
+                const current = path[path.length - 1];
+                
+                if (current === end) {
+                    return path;
+                }
+                
+                const connections = roadNetwork[current]?.connections || [];
+                for (const neighbor of connections) {
+                    if (!visited.has(neighbor)) {
+                        visited.add(neighbor);
+                        queue.push([...path, neighbor]);
+                    }
+                }
+            }
+            
+            return [start, end];
+        }
+
+        // 执行车辆路径
+        async function executeVehiclePath(vehicleId, path) {
+            state.vehicles[vehicleId].status = 'running';
+            updateVehicleStatus(vehicleId, 'running');
+            
+            const element = state.vehicles[vehicleId].element;
+            
+            for (let i = 0; i < path.length; i++) {
+                const node = path[i];
+                const nextNode = path[i + 1];
+                
+                // 如果是十字路口，需要等待权限
+                if (state.intersectionQueues[node] !== undefined) {
+                    await waitForIntersection(vehicleId, node);
+                }
+                
+                // 移动到当前节点
+                const position = roadNetwork[node];
+                await moveVehicle(element, position.x, position.y);
+                log(`车辆 ${vehicleId} 到达 ${node}`, 'info');
+                
+                // 离开十字路口
+                if (state.intersectionQueues[node] !== undefined) {
+                    leaveIntersection(vehicleId, node);
+                }
+                
+                // 在节点等待一下
+                await sleep(300);
+            }
+            
+            state.vehicles[vehicleId].status = 'finished';
+            updateVehicleStatus(vehicleId, 'finished');
+            log(`车辆 ${vehicleId} 已到达目的地 ${state.vehicles[vehicleId].destination}`, 'success');
+        }
+
+        // 等待十字路口
+        async function waitForIntersection(vehicleId, intersection) {
+            const queue = state.intersectionQueues[intersection];
+            
+            // 将车辆加入队列
+            queue.push(vehicleId);
+            
+            // 按优先级排序队列（编号大的在前）
+            queue.sort((a, b) => b - a);
+            
+            log(`车辆 ${vehicleId} 到达十字路口 ${intersection}，当前队列: ${queue.join(', ')}`, 'warning');
+            
+            // 等待直到自己是队列的第一个
+            while (queue[0] !== vehicleId) {
+                await sleep(100);
+            }
+            
+            log(`车辆 ${vehicleId} 获得十字路口 ${intersection} 通行权`, 'info');
+        }
+
+        // 离开十字路口
+        function leaveIntersection(vehicleId, intersection) {
+            const queue = state.intersectionQueues[intersection];
+            const index = queue.indexOf(vehicleId);
+            if (index > -1) {
+                queue.splice(index, 1);
+            }
+            log(`车辆 ${vehicleId} 离开十字路口 ${intersection}`, 'info');
+        }
+
+        // 移动车辆
+        async function moveVehicle(element, x, y) {
+            return new Promise(resolve => {
+                element.style.transition = 'left 0.5s ease, top 0.5s ease';
+                element.style.left = `${x}px`;
+                element.style.top = `${y}px`;
+                
+                setTimeout(resolve, 600);
+            });
+        }
+
+        // 重置模拟
+        function resetSimulation() {
+            log('重置系统...', 'info');
+            
+            // 重置车辆状态
+            for (let i = 1; i <= 3; i++) {
+                state.vehicles[i].destination = null;
+                state.vehicles[i].status = 'pending';
+                state.vehicles[i].element.style.transition = 'none';
+                state.vehicles[i].element.style.left = '40px';
+                state.vehicles[i].element.style.top = '260px';
+                
+                updateVehicleStatus(i, 'pending');
+                document.getElementById(`vehicle${i}-dest`).value = '';
+            }
+            
+            // 重置十字路口队列
+            initIntersectionQueues();
+            
+            // 重置运行状态
+            state.isRunning = false;
+            document.getElementById('start-btn').disabled = true;
+            
+            log('系统已重置', 'success');
+        }
+
+        // 日志函数
+        function log(message, type = 'info') {
+            const container = document.getElementById('log-container');
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            
+            const timestamp = new Date().toLocaleTimeString();
+            entry.innerHTML = `<span style="color: #888;">[${timestamp}]</span> ${message}`;
+            
+            if (type === 'warning') {
+                entry.classList.add('log-warning');
+            } else if (type === 'success') {
+                entry.classList.add('log-success');
+            } else {
+                entry.classList.add('log-info');
+            }
+            
+            container.appendChild(entry);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // 辅助函数：延时
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        // 页面加载完成后初始化
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>
